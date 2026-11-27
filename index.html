@@ -225,7 +225,7 @@
 
     .kpi-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -240,6 +240,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .kpi-number {
       font-family: var(--font-mono);
@@ -253,6 +254,7 @@
       color: var(--text-secondary);
       margin-top: 6px;
       font-variant-numeric: tabular-nums;
+      line-height: 1.35;
     }
 
     .panel { padding: 22px; margin-bottom: 18px; }
@@ -360,6 +362,20 @@
     }
     .btn-ghost:hover { border-color: var(--input-focus); }
 
+    .btn-info-ghost {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: var(--status-info-bg);
+      color: var(--status-info);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .btn-danger-ghost {
       padding: 6px 10px;
       border-radius: 8px;
@@ -369,6 +385,29 @@
       font-size: 0.72rem;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .filter-segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--divider);
+      background: var(--input-bg);
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-spring);
+    }
+    .filter-chip.active {
+      background: var(--accent-primary);
+      color: var(--accent-primary-fg);
+      border-color: transparent;
     }
 
     .sla-track {
@@ -395,13 +434,13 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
     }
     .pill-positive { background: var(--status-positive-bg); color: var(--status-positive); }
     .pill-warning { background: var(--status-warning-bg); color: var(--status-warning); }
     .pill-danger { background: var(--status-danger-bg); color: var(--status-danger); }
     .pill-info { background: var(--status-info-bg); color: var(--status-info); }
 
-    /* Feedback Discreto do Leitor TBR */
     .scan-feedback-bar {
       display: flex;
       align-items: center;
@@ -437,17 +476,13 @@
       background: var(--status-positive-bg);
       color: var(--status-positive);
     }
-    .scan-feedback-bar.success .scan-dot {
-      background: var(--status-positive);
-    }
+    .scan-feedback-bar.success .scan-dot { background: var(--status-positive); }
     .scan-feedback-bar.warning {
       border-color: var(--status-warning);
       background: var(--status-warning-bg);
       color: var(--status-warning);
     }
-    .scan-feedback-bar.warning .scan-dot {
-      background: var(--status-warning);
-    }
+    .scan-feedback-bar.warning .scan-dot { background: var(--status-warning); }
 
     @keyframes pulseDot {
       0%, 100% { transform: scale(1); opacity: 1; }
@@ -631,13 +666,25 @@
 
         <div class="kpi-tile lg-surface">
           <div class="kpi-meta">
-            <span>SLA de Qualidade (Meta 98%)</span>
+            <span>SLA do Dia (Meta 98%)</span>
             <span id="metaPctText" style="font-family:var(--font-mono); font-weight:700;">100.0%</span>
           </div>
           <div class="sla-track">
             <div class="sla-fill" id="metaProgressBar" style="width:100%"></div>
           </div>
-          <div class="kpi-foot">Avarias e pacotes fora de rota impactam apenas o SLA.</div>
+          <div class="kpi-foot" id="metaDiaFoot">Avarias e fora de rota da bag impactam o SLA. Avulsos não.</div>
+        </div>
+
+        <!-- NOVO CARD: SLA SEMANAL (MÉDIA POR DIAS PASSADOS) -->
+        <div class="kpi-tile lg-surface">
+          <div class="kpi-meta">
+            <span>SLA da Semana (Média 98%)</span>
+            <span id="metaSemanaPctText" style="font-family:var(--font-mono); font-weight:700;">100.0%</span>
+          </div>
+          <div class="sla-track">
+            <div class="sla-fill" id="metaSemanaProgressBar" style="width:100%"></div>
+          </div>
+          <div class="kpi-foot" id="metaSemanaFoot">Média de 0 dias operados no ciclo</div>
         </div>
       </div>
 
@@ -678,14 +725,26 @@
             </div>
           </div>
 
-          <div class="control-row">
+          <div class="control-row" style="flex-wrap:wrap;">
             <div class="control-label">
               <h4>Devoluções (Fora de Rota / Danificado)</h4>
-              <p>Registra evidência fotográfica e código TBR para baixa física</p>
+              <p>Afeta o SLA do dia e exige baixa física com motorista</p>
             </div>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="status-pill pill-danger" id="badgeTotalDevolucoesDia">0 TBRs</span>
-              <button class="btn-ghost" onclick="abrirModalTBR()">+ Registrar TBR</button>
+              <button class="btn-ghost" onclick="abrirModalTBR('Fora de Rota')">+ Registrar TBR</button>
+            </div>
+          </div>
+
+          <!-- ATALHO DEDICADO: DEVOLUÇÃO AVULSA (FORA DO APP / NÃO AFETA META) -->
+          <div class="control-row" style="flex-wrap:wrap;">
+            <div class="control-label">
+              <h4>Devolução Avulsa (Fora do App)</h4>
+              <p>Pacotes recebidos fora da rota/app — registro sem impacto na meta ou nota</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="status-pill pill-info" id="badgeTotalAvulsosDia">0 Avulsos</span>
+              <button class="btn-info-ghost" onclick="abrirModalTBR('Devolução Avulsa')">+ TBR Avulso</button>
             </div>
           </div>
 
@@ -750,8 +809,18 @@
       <div class="panel lg-surface">
         <div class="panel-header">
           <span class="panel-title">Rastreio e Custódia de TBRs Devolvidos</span>
-          <button class="btn-ghost" onclick="abrirModalTBR()">+ Registrar TBR</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-ghost" onclick="abrirModalTBR('Fora de Rota')">+ TBR Rota</button>
+            <button class="btn-info-ghost" onclick="abrirModalTBR('Devolução Avulsa')">+ Devolução Avulsa</button>
+          </div>
         </div>
+
+        <div class="filter-segmented">
+          <button class="filter-chip active" id="filtroTbrTodos" onclick="definirFiltroTBR('todos')">Todos</button>
+          <button class="filter-chip" id="filtroTbrMeta" onclick="definirFiltroTBR('meta')">Na Rota (Afetam Meta)</button>
+          <button class="filter-chip" id="filtroTbrAvulso" onclick="definirFiltroTBR('avulso')">Devolução Avulsa (Sem Impacto)</button>
+        </div>
+
         <input type="text" id="inputBuscaTBR" class="input-field" style="width:100%; margin-bottom:16px;" placeholder="Pesquisar por código TBR (9 a 11 dígitos), data ou nome do motorista..." oninput="renderizarListaTBR()" />
         <div id="listaTBRContainer"></div>
       </div>
@@ -763,7 +832,7 @@
         <div class="kpi-tile lg-surface">
           <div class="kpi-meta"><span>Saldo Total A Receber</span></div>
           <div class="kpi-number" id="finTotalAReceber" style="color:var(--status-warning)">R$ 0,00</div>
-          <div class="kpi-foot" id="finSubAReceber">Ciclo aberto + bônus/indicações em aberto</div>
+          <div class="kpi-foot" id="finSubAReceber">Semanas em aberto + bônus e indicações pendentes</div>
         </div>
         <div class="kpi-tile lg-surface">
           <div class="kpi-meta"><span>Bônus Pendentes de Pagamento</span></div>
@@ -791,6 +860,7 @@
         <div class="panel lg-surface">
           <div class="panel-header">
             <span class="panel-title">Declarações de Lucros & Faturas Semanais</span>
+            <span class="status-pill pill-positive" style="font-size:0.66rem;">Auto Semanal</span>
           </div>
           <div id="listaNotasSemanais"></div>
         </div>
@@ -879,15 +949,13 @@
   <div class="modal-overlay" id="modalTBR">
     <div class="modal-card lg-surface">
       <div class="panel-header">
-        <span class="panel-title">Registrar Pacote para Devolução</span>
+        <span class="panel-title" id="tituloModalTBR">Registrar Pacote para Devolução</span>
         <button class="btn-ghost" onclick="fecharModalTBR()">Fechar</button>
       </div>
 
-      <!-- Container da Câmera e Leitor oculto de arquivo -->
       <div id="reader"></div>
       <div id="fileScannerTemp" style="display:none;"></div>
 
-      <!-- Barra de Status Discreta do Leitor TBR -->
       <div id="tbrScanStatus" class="scan-feedback-bar">
         <span class="scan-dot"></span>
         <span id="tbrScanStatusText">Use o leitor ao vivo ou fotografe a etiqueta para extrair o TBR.</span>
@@ -910,15 +978,19 @@
 
       <div style="margin-top:12px;">
         <label style="font-size:0.74rem; color:var(--text-secondary);">Classificação da Ocorrência</label>
-        <select id="selectMotivoTBR" class="input-field" style="width:100%; margin-top:5px;">
-          <option value="Fora de Rota">Fora de Rota</option>
-          <option value="Danificado">Avaria / Danificado</option>
+        <select id="selectMotivoTBR" class="input-field" style="width:100%; margin-top:5px;" onchange="atualizarDicaMotivoTBR()">
+          <option value="Fora de Rota">Fora de Rota (Afeta SLA)</option>
+          <option value="Danificado">Avaria / Danificado (Afeta SLA)</option>
+          <option value="Devolução Avulsa">Devolução Avulsa — Fora do App (Não afeta meta nem nota)</option>
         </select>
+        <div id="dicaMotivoTBR" style="font-size:0.71rem; color:var(--text-secondary); margin-top:5px;">
+          Contabiliza na fila de devolução e desconta da meta do dia.
+        </div>
       </div>
 
       <div style="margin-top:12px;">
         <label style="font-size:0.74rem; color:var(--text-secondary);">Identificação Auxiliar (Driver Aid / Endereço)</label>
-        <input type="text" id="inputObsTBR" class="input-field" style="width:100%; margin-top:5px;" placeholder="Ex: Etiqueta amarela 034" />
+        <input type="text" id="inputObsTBR" class="input-field" style="width:100%; margin-top:5px;" placeholder="Ex: Etiqueta amarela 034 / Pacote avulso" />
       </div>
 
       <button class="btn-exec" onclick="confirmarRegistroTBR()">Confirmar Inclusão de TBR</button>
@@ -933,7 +1005,7 @@
         <button class="btn-ghost" onclick="fecharModalBaixa()">Fechar</button>
       </div>
       <p style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:14px;">
-        O pacote permanece descontado no dia original do recebimento e passa a constar como entregue ao motorista abaixo.
+        Registra a data e o motorista que recolheu o pacote para comprovação de custódia.
       </p>
       <input type="hidden" id="baixaTbrId" />
       <div style="margin-bottom:12px;">
@@ -974,7 +1046,7 @@
 
   <script>
     const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySoITRQ5YHnR0MPjfZiJ4pqFJIrKwoPCPkxuIbVbr6cYSQrgD0M4vTYKDDjfTELW9V/exec";
-    const STORAGE_KEY = "lastro_db_v6";
+    const STORAGE_KEY = "lastro_db_v7";
 
     function obterDataLocalISO(offsetDias = 0) {
       const dt = new Date();
@@ -1002,19 +1074,42 @@
       return limpo.split("-").reverse().join("/");
     }
 
-    function calcularCicloSemanal(dataStr) {
+    function dateParaISO(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function obterLimitesCiclo(dataStr) {
       const base = normalizarDataISO(dataStr) || obterDataLocalISO(0);
       const partes = base.split("-").map(Number);
-      if (partes.length < 3 || isNaN(partes[0])) return "";
-      const [ano, mes, dia] = partes;
-      const dt = new Date(ano, mes - 1, dia, 12, 0, 0);
-      const dow = dt.getDay();
+      const dt = new Date(partes[0], partes[1] - 1, partes[2], 12, 0, 0);
       const dom = new Date(dt);
-      dom.setDate(dt.getDate() - dow);
+      dom.setDate(dt.getDate() - dt.getDay());
       const sab = new Date(dom);
       sab.setDate(dom.getDate() + 6);
-      const fmt = (d) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-      return `${fmt(dom)} a ${fmt(sab)}`;
+      const emissao = new Date(sab);
+      emissao.setDate(sab.getDate() + 1);
+      const fmtCurto = (d) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const fmtId = (d) => `${String(d.getDate()).padStart(2, "0")}${String(d.getMonth() + 1).padStart(2, "0")}`;
+      return {
+        domDate: dom,
+        sabDate: sab,
+        domISO: dateParaISO(dom),
+        sabISO: dateParaISO(sab),
+        emissaoISO: dateParaISO(emissao),
+        label: `${fmtCurto(dom)} a ${fmtCurto(sab)}`,
+        idSugerido: `CICLO-${fmtId(dom)}-${fmtId(sab)}`
+      };
+    }
+
+    function calcularCicloSemanal(dataStr) {
+      const base = normalizarDataISO(dataStr) || obterDataLocalISO(0);
+      if (base.split("-").length < 3) return "";
+      return obterLimitesCiclo(base).label;
+    }
+
+    // Identifica se um TBR é Devolução Avulsa (não entra em nenhuma métrica/nota)
+    function isTbrAvulso(t) {
+      return String(t?.Motivo || "").toLowerCase().includes("avuls");
     }
 
     const ESTADO_BASE = {
@@ -1038,6 +1133,7 @@
     let fotoBase64Atual = "";
     let html5QrCode = null;
     let scannerAtivo = false;
+    let filtroTbrAtual = "todos";
     let preenchendoOntemPeloAlerta = false;
     let ultimoDiaChecadoNoRelogio = obterDataLocalISO(0);
 
@@ -1156,10 +1252,13 @@
       if (idx >= 0) db.entregas[idx] = itemFolgaOntem;
       else db.entregas.push(itemFolgaOntem);
 
+      garantirTodasSemanasNasDeclaracoes();
+      const notaCiclo = obterNotaCicloParaData(ontemISO);
+
       document.getElementById("inputDataDia").value = obterDataLocalISO(0);
       salvarLocal();
       carregarDiaSelecionado();
-      await enviarESincronizar({ action: "salvarDia", item: itemFolgaOntem });
+      await enviarESincronizar({ action: "salvarDia", item: itemFolgaOntem, notaCiclo });
     }
 
     function ignorarPendenciaOntem() {
@@ -1177,11 +1276,185 @@
       recalcularDia(idInput === "inputResgateQtd");
     }
 
+    // =========================================================================
+    // MOTOR AUTOMÁTICO DE DECLARAÇÕES SEMANAIS (GARANTE TODAS AS SEMANAS)
+    // =========================================================================
+    function garantirTodasSemanasNasDeclaracoes() {
+      const hojeISO = obterDataLocalISO(0);
+      const dataSelISO = normalizarDataISO(document.getElementById("inputDataDia")?.value) || hojeISO;
+      const dataFimISO = dataSelISO > hojeISO ? dataSelISO : hojeISO;
+
+      // Descobre a data mais antiga registrada (fallback: 04/10/2026)
+      let menorDataISO = "2026-10-04";
+      db.entregas.forEach(d => {
+        const dt = normalizarDataISO(d.Data);
+        if (dt && dt < menorDataISO) menorDataISO = dt;
+      });
+
+      const limiteInicio = obterLimitesCiclo(menorDataISO);
+      const limiteFim = obterLimitesCiclo(dataFimISO);
+
+      const cursor = new Date(limiteInicio.domDate.getTime());
+      while (cursor <= limiteFim.domDate) {
+        const ciclo = obterLimitesCiclo(dateParaISO(cursor));
+        const entregasSemana = db.entregas.filter(d => {
+          const dt = normalizarDataISO(d.Data);
+          return dt >= ciclo.domISO && dt <= ciclo.sabISO;
+        });
+
+        const totalPcts = entregasSemana.reduce((acc, d) => acc + Number(d.Entregues_Normal || 0) + Number(d.Resgate_Qtd || 0), 0);
+        const totalBruto = Number(entregasSemana.reduce((acc, d) => acc + Number(d.Valor_Bruto_Dia || 0), 0).toFixed(2));
+        const totalLiquido = Number(entregasSemana.reduce((acc, d) => acc + Number(d.Valor_Liquido_Dia || 0), 0).toFixed(2));
+
+        const notaExistente = db.notas.find(n =>
+          n.Tipo === "Entregas" &&
+          String(n.Periodo_Servico).trim() === ciclo.label &&
+          (!n.Data_Emissao || normalizarDataISO(n.Data_Emissao).slice(0, 4) === ciclo.emissaoISO.slice(0, 4))
+        );
+
+        if (!notaExistente) {
+          db.notas.push({
+            ID_Nota: ciclo.idSugerido,
+            Tipo: "Entregas",
+            Periodo_Servico: ciclo.label,
+            Data_Emissao: ciclo.emissaoISO,
+            Pacotes_Anotados: totalPcts,
+            Pacotes_Nota_Amazon: totalPcts,
+            Valor_Bruto: totalBruto,
+            Valor_Liquido: totalLiquido,
+            Status: "A Receber",
+            Observacoes: "Gerado automaticamente pelo ciclo"
+          });
+        } else if (String(notaExistente.ID_Nota).startsWith("CICLO-") && notaExistente.Status !== "Pago") {
+          // Mantém semanas ainda em aberto sempre sincronizadas com os lançamentos diários
+          notaExistente.Pacotes_Anotados = totalPcts;
+          notaExistente.Pacotes_Nota_Amazon = totalPcts;
+          notaExistente.Valor_Bruto = totalBruto;
+          notaExistente.Valor_Liquido = totalLiquido;
+          if (!notaExistente.Data_Emissao) notaExistente.Data_Emissao = ciclo.emissaoISO;
+        }
+
+        cursor.setDate(cursor.getDate() + 7);
+      }
+    }
+
+    function obterNotaCicloParaData(dataISO) {
+      const ciclo = obterLimitesCiclo(dataISO);
+      return db.notas.find(n =>
+        n.Tipo === "Entregas" && String(n.Periodo_Servico).trim() === ciclo.label
+      ) || null;
+    }
+
+    // =========================================================================
+    // CÁLCULO DE SLA DIÁRIO E SLA SEMANAL (MÉDIA POR DIAS PASSADOS, SEM AVULSOS)
+    // =========================================================================
+    function contarTbrsQueAfetamMeta(dataISO) {
+      return db.devolucoes.filter(t =>
+        normalizarDataISO(t.Data_Recebimento) === dataISO && !isTbrAvulso(t)
+      ).length;
+    }
+
+    function contarTbrsAvulsos(dataISO) {
+      return db.devolucoes.filter(t =>
+        normalizarDataISO(t.Data_Recebimento) === dataISO && isTbrAvulso(t)
+      ).length;
+    }
+
+    function atualizarCardSlaSemanal() {
+      const hojeISO = obterDataLocalISO(0);
+      const dataSelISO = normalizarDataISO(document.getElementById("inputDataDia").value) || hojeISO;
+      const ciclo = obterLimitesCiclo(dataSelISO);
+
+      // Quantos dias já passaram dentro deste ciclo (1 a 7)
+      const limiteDataISO = ciclo.sabISO < hojeISO ? ciclo.sabISO : hojeISO;
+      let diasPassadosNoCiclo = 0;
+      const c = new Date(ciclo.domDate.getTime());
+      while (dateParaISO(c) <= limiteDataISO && diasPassadosNoCiclo < 7) {
+        diasPassadosNoCiclo++;
+        c.setDate(c.getDate() + 1);
+      }
+      if (diasPassadosNoCiclo === 0) diasPassadosNoCiclo = 1;
+
+      // Valores atuais em edição na tela (para refletir em tempo real no card semanal)
+      const formEntregues = parseInt(document.getElementById("inputEntregues").value, 10) || 0;
+      const formResgate = parseInt(document.getElementById("inputResgateQtd").value, 10) || 0;
+      const formTentar = parseInt(document.getElementById("inputTentarNovamente").value, 10) || 0;
+      const formFolga = document.getElementById("checkFolga").checked;
+
+      // Mapa de dias do ciclo já decorridos
+      const mapaDias = new Map();
+      db.entregas.forEach(d => {
+        const dt = normalizarDataISO(d.Data);
+        if (dt >= ciclo.domISO && dt <= limiteDataISO) {
+          mapaDias.set(dt, {
+            entregues: Number(d.Entregues_Normal || 0) + Number(d.Resgate_Qtd || 0),
+            tentar: Number(d.Tentar_Novamente || 0),
+            ocorrenciasMeta: Math.max(
+              contarTbrsQueAfetamMeta(dt),
+              Number(d.Fora_De_Rota || 0) + Number(d.Danificados || 0)
+            ),
+            folga: Boolean(d.Folga)
+          });
+        }
+      });
+
+      // Sobrepõe o dia atualmente selecionado com o valor ao vivo do formulário
+      if (dataSelISO >= ciclo.domISO && dataSelISO <= limiteDataISO) {
+        const tbrsMetaSel = contarTbrsQueAfetamMeta(dataSelISO);
+        const totalForm = formEntregues + formResgate + formTentar + tbrsMetaSel;
+        if (totalForm > 0 || formFolga) {
+          mapaDias.set(dataSelISO, {
+            entregues: formEntregues + formResgate,
+            tentar: formTentar,
+            ocorrenciasMeta: tbrsMetaSel,
+            folga: formFolga
+          });
+        }
+      }
+
+      let somaSlas = 0;
+      let diasContabilizados = 0;
+      let totalEntreguesSemana = 0;
+      let totalBagSemana = 0;
+
+      mapaDias.forEach((info) => {
+        if (info.folga) return;
+        const totalDia = info.entregues + info.tentar + info.ocorrenciasMeta;
+        if (totalDia > 0) {
+          const slaDia = (info.entregues / totalDia) * 100;
+          somaSlas += slaDia;
+          diasContabilizados++;
+          totalEntreguesSemana += info.entregues;
+          totalBagSemana += totalDia;
+        }
+      });
+
+      const mediaSemanal = diasContabilizados > 0 ? (somaSlas / diasContabilizados) : 100;
+      const cor = mediaSemanal >= 98 ? "var(--status-positive)" : "var(--status-warning)";
+
+      const pctEl = document.getElementById("metaSemanaPctText");
+      const barEl = document.getElementById("metaSemanaProgressBar");
+      const footEl = document.getElementById("metaSemanaFoot");
+
+      pctEl.textContent = `${mediaSemanal.toFixed(1)}%`;
+      pctEl.style.color = cor;
+      barEl.style.width = `${Math.min(100, mediaSemanal)}%`;
+      barEl.style.backgroundColor = cor;
+
+      if (diasContabilizados > 0) {
+        footEl.textContent = `Média de ${diasContabilizados} dia(s) operado(s) · ${totalEntreguesSemana}/${totalBagSemana} pcts (${diasPassadosNoCiclo}/7 dias passados)`;
+      } else {
+        footEl.textContent = `Sem lançamentos operacionais ainda (${diasPassadosNoCiclo}/7 dias passados no ciclo)`;
+      }
+    }
+
     function carregarDiaSelecionado() {
       const hojeISO = obterDataLocalISO(0);
       const dataSel = normalizarDataISO(document.getElementById("inputDataDia").value) || hojeISO;
       const reg = db.entregas.find(d => normalizarDataISO(d.Data) === dataSel);
-      const tbrsDia = db.devolucoes.filter(t => normalizarDataISO(t.Data_Recebimento) === dataSel);
+
+      const tbrsMetaDia = contarTbrsQueAfetamMeta(dataSel);
+      const tbrsAvulsosDia = contarTbrsAvulsos(dataSel);
 
       const ehHoje = dataSel === hojeISO;
       document.getElementById("badgeEditandoPassado").style.display = ehHoje ? "none" : "inline-flex";
@@ -1193,7 +1466,8 @@
         ? "Faturamento de Hoje (Bruto)"
         : `Faturamento ${formatarDataBR(dataSel)} (Bruto)`;
 
-      document.getElementById("badgeTotalDevolucoesDia").textContent = `${tbrsDia.length} TBRs`;
+      document.getElementById("badgeTotalDevolucoesDia").textContent = `${tbrsMetaDia} TBRs`;
+      document.getElementById("badgeTotalAvulsosDia").textContent = `${tbrsAvulsosDia} Avulso(s)`;
       document.getElementById("labelCicloAtualHeader").textContent = calcularCicloSemanal(dataSel);
 
       if (reg) {
@@ -1233,7 +1507,10 @@
       }
 
       const resgateVal = parseFloat(document.getElementById("inputResgateValor").value) || 0;
-      const tbrsDia = db.devolucoes.filter(t => normalizarDataISO(t.Data_Recebimento) === dataSel).length;
+
+      // Apenas TBRs que afetam meta entram no cálculo do SLA (Avulsos ficam totalmente de fora!)
+      const tbrsMetaDia = contarTbrsQueAfetamMeta(dataSel);
+      const tbrsAvulsosDia = contarTbrsAvulsos(dataSel);
 
       const ganhoBruto = (entregues * tarifaBruta) + resgateVal;
       const ganhoLiq = ((entregues + resgateQtd) * tarifaLiq);
@@ -1241,7 +1518,7 @@
       document.getElementById("kpiGanhoHojeBruto").textContent = formatBRL(ganhoBruto);
       document.getElementById("kpiGanhoHojeLiq").textContent = `Líquido estimado: ${formatBRL(ganhoLiq)}`;
 
-      const totalBag = entregues + resgateQtd + tentarNov + tbrsDia;
+      const totalBag = entregues + resgateQtd + tentarNov + tbrsMetaDia;
       const pctMeta = totalBag > 0 ? ((entregues + resgateQtd) / totalBag) * 100 : 100;
       const metaEl = document.getElementById("metaPctText");
       const barEl = document.getElementById("metaProgressBar");
@@ -1251,6 +1528,12 @@
       const cor = pctMeta >= 98 ? "var(--status-positive)" : "var(--status-warning)";
       metaEl.style.color = cor;
       barEl.style.backgroundColor = cor;
+
+      document.getElementById("metaDiaFoot").textContent = tbrsAvulsosDia > 0
+        ? `${entregues + resgateQtd}/${totalBag} pcts na meta · ${tbrsAvulsosDia} avulso(s) ignorado(s) na métrica`
+        : "Avarias e fora de rota da bag impactam o SLA. Avulsos não.";
+
+      atualizarCardSlaSemanal();
     }
 
     async function enviarESincronizar(payload, botaoOpcional = null) {
@@ -1288,9 +1571,10 @@
       const bonusDia = parseFloat(document.getElementById("inputBonusDia").value) || 0;
       const folga = document.getElementById("checkFolga").checked;
 
-      const tbrsDia = db.devolucoes.filter(t => normalizarDataISO(t.Data_Recebimento) === dataSel);
-      const foraRota = tbrsDia.filter(t => t.Motivo === "Fora de Rota").length;
-      const danificados = tbrsDia.filter(t => t.Motivo === "Danificado").length;
+      // Devoluções Avulsas nunca entram em Fora_De_Rota nem em Danificados
+      const tbrsMetaDia = db.devolucoes.filter(t => normalizarDataISO(t.Data_Recebimento) === dataSel && !isTbrAvulso(t));
+      const foraRota = tbrsMetaDia.filter(t => t.Motivo === "Fora de Rota").length;
+      const danificados = tbrsMetaDia.filter(t => t.Motivo === "Danificado").length;
 
       const existente = db.entregas.find(d => normalizarDataISO(d.Data) === dataSel);
       const bonusJaPago = existente ? (Number(existente.Bonus_Pago) || 0) : 0;
@@ -1317,9 +1601,12 @@
       if (idx >= 0) db.entregas[idx] = novoItem;
       else db.entregas.push(novoItem);
 
+      garantirTodasSemanasNasDeclaracoes();
+      const notaCiclo = obterNotaCicloParaData(dataSel);
+
       salvarLocal();
       atualizarTelas();
-      await enviarESincronizar({ action: "salvarDia", item: novoItem }, btn);
+      await enviarESincronizar({ action: "salvarDia", item: novoItem, notaCiclo }, btn);
 
       if (preenchendoOntemPeloAlerta || dataSel === obterDataLocalISO(-1)) {
         preenchendoOntemPeloAlerta = false;
@@ -1342,8 +1629,28 @@
     }
 
     // =========================================================================
-    // MOTOR DE LEITURA TBR (CÂMERA AO VIVO + EXTRAÇÃO POR FOTO + FEEDBACK SUTIL)
+    // MOTOR DE LEITURA TBR + DEVOLUÇÃO AVULSA
     // =========================================================================
+    function definirFiltroTBR(filtro) {
+      filtroTbrAtual = filtro;
+      document.getElementById("filtroTbrTodos").classList.toggle("active", filtro === "todos");
+      document.getElementById("filtroTbrMeta").classList.toggle("active", filtro === "meta");
+      document.getElementById("filtroTbrAvulso").classList.toggle("active", filtro === "avulso");
+      renderizarListaTBR();
+    }
+
+    function atualizarDicaMotivoTBR() {
+      const motivo = document.getElementById("selectMotivoTBR").value;
+      const dica = document.getElementById("dicaMotivoTBR");
+      if (motivo === "Devolução Avulsa") {
+        dica.style.color = "var(--status-info)";
+        dica.textContent = "Registro de custódia isolado: não impacta sua meta de 98%, SLA semanal ou declarações.";
+      } else {
+        dica.style.color = "var(--text-secondary)";
+        dica.textContent = "Contabiliza na fila de devolução e desconta da meta do dia.";
+      }
+    }
+
     function atualizarStatusScanner(tipo, mensagem) {
       const bar = document.getElementById("tbrScanStatus");
       const txt = document.getElementById("tbrScanStatusText");
@@ -1356,7 +1663,6 @@
       const limpo = String(textoBruto).toUpperCase().replace(/\s+/g, "");
       const matchTbr = limpo.match(/TBR\d{9,11}/);
       if (matchTbr) return matchTbr[0];
-      // Caso o código de barras retorne apenas os 9 a 11 dígitos numéricos do TBR
       if (/^\d{9,11}$/.test(limpo)) return "TBR" + limpo;
       return null;
     }
@@ -1370,10 +1676,15 @@
       }
     }
 
-    function abrirModalTBR() {
+    function abrirModalTBR(motivoPadrao = "Fora de Rota") {
       document.getElementById("modalTBR").classList.add("open");
       document.getElementById("inputCodigoTBR").value = "TBR";
       document.getElementById("inputObsTBR").value = "";
+      document.getElementById("selectMotivoTBR").value = motivoPadrao;
+      document.getElementById("tituloModalTBR").textContent = motivoPadrao === "Devolução Avulsa"
+        ? "Registrar Devolução Avulsa (Fora do App)"
+        : "Registrar Pacote para Devolução";
+      atualizarDicaMotivoTBR();
       document.getElementById("imgPreviewTBR").style.display = "none";
       document.getElementById("btnToggleScanner").textContent = "Ler Código de Barras";
       fotoBase64Atual = "";
@@ -1442,7 +1753,6 @@
               atualizarStatusScanner("success", `TBR lido com sucesso: ${tbrEncontrado}`);
               await pararScannerCamera();
             } else {
-              // Ignora códigos secundários (ex: DBS7, QR da etiqueta amarela) sem desligar a câmera!
               atualizarStatusScanner("warning", "Código secundário ignorado — centralize nas barras acima do TBR.");
             }
           },
@@ -1458,7 +1768,6 @@
     async function tentarExtrairTbrDaImagem(file) {
       atualizarStatusScanner("scanning", "Analisando foto para ler o código de barras do TBR...");
 
-      // 1. Tenta via API Nativa BarcodeDetector (Chrome / Android / iOS 17+)
       if ("BarcodeDetector" in window) {
         try {
           const bitmap = await createImageBitmap(file);
@@ -1473,7 +1782,6 @@
         } catch (e) {}
       }
 
-      // 2. Fallback via html5-qrcode scanFile
       try {
         const tempScanner = new Html5Qrcode("fileScannerTemp");
         const decoded = await tempScanner.scanFile(file, false);
@@ -1496,7 +1804,6 @@
         img.src = fotoBase64Atual;
         img.style.display = "block";
 
-        // Se o campo TBR ainda não tiver um TBR completo, tenta ler da própria foto tirada!
         const atual = document.getElementById("inputCodigoTBR").value;
         if (!extrairCodigoTbrDeTexto(atual)) {
           const tbrDaFoto = await tentarExtrairTbrDaImagem(file);
@@ -1520,7 +1827,7 @@
       const codigoFinal = codigoExtraido || rawInput;
 
       if (!/^TBR\d{9,11}$/.test(codigoFinal)) {
-        atualizarStatusScanner("warning", `Formato fora do padrão (TBR + 9 a 11 dígitos). Confira o código antes de confirmar.`);
+        atualizarStatusScanner("warning", "Formato fora do padrão (TBR + 9 a 11 dígitos). Confira o código antes de confirmar.");
         if (!confirm(`O código "${codigoFinal}" difere do padrão TBR + 9 a 11 dígitos. Registrar mesmo assim?`)) return;
       }
 
@@ -1584,52 +1891,68 @@
     function renderizarListaTBR() {
       const termo = (document.getElementById("inputBuscaTBR").value || "").toLowerCase();
       const cont = document.getElementById("listaTBRContainer");
-      const filtrados = db.devolucoes.filter(t =>
-        String(t.TBR).toLowerCase().includes(termo) ||
-        String(t.Motorista_Recebedor || "").toLowerCase().includes(termo) ||
-        String(t.Data_Recebimento || "").includes(termo)
-      );
 
-      cont.innerHTML = filtrados.map(t => `
-        <div class="data-row">
-          <div>
-            <div style="font-family:var(--font-mono); font-weight:700; font-size:0.92rem;">${t.TBR}</div>
-            <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:3px;">
-              Entrada descontada em <b>${formatarDataBR(t.Data_Recebimento)}</b> · ${t.Motivo}
+      const filtrados = db.devolucoes.filter(t => {
+        const avulso = isTbrAvulso(t);
+        if (filtroTbrAtual === "meta" && avulso) return false;
+        if (filtroTbrAtual === "avulso" && !avulso) return false;
+        return (
+          String(t.TBR).toLowerCase().includes(termo) ||
+          String(t.Motorista_Recebedor || "").toLowerCase().includes(termo) ||
+          String(t.Data_Recebimento || "").includes(termo) ||
+          String(t.Motivo || "").toLowerCase().includes(termo)
+        );
+      });
+
+      cont.innerHTML = filtrados.map(t => {
+        const avulso = isTbrAvulso(t);
+        return `
+          <div class="data-row">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-family:var(--font-mono); font-weight:700; font-size:0.92rem;">${t.TBR}</span>
+                ${avulso ? `<span class="status-pill pill-info" style="font-size:0.65rem;">Avulso · Sem impacto</span>` : ""}
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:3px;">
+                ${avulso ? "Recebido avulso em" : "Entrada descontada em"} <b>${formatarDataBR(t.Data_Recebimento)}</b> · ${t.Motivo}
+              </div>
+              ${t.Status_Devolucao === "Devolvido"
+                ? `<div style="font-size:0.74rem; color:var(--status-positive); margin-top:3px;">Devolvido em ${formatarDataBR(t.Data_Devolucao)} · Motorista: <b>${t.Motorista_Recebedor}</b></div>`
+                : `<div style="font-size:0.74rem; color:var(--status-warning); margin-top:3px;">Em custódia local — aguardando baixa com motorista</div>`
+              }
+              ${t.Observacoes ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Ref: ${t.Observacoes}</div>` : ""}
             </div>
-            ${t.Status_Devolucao === "Devolvido"
-              ? `<div style="font-size:0.74rem; color:var(--status-positive); margin-top:3px;">Devolvido em ${formatarDataBR(t.Data_Devolucao)} · Motorista: <b>${t.Motorista_Recebedor}</b></div>`
-              : `<div style="font-size:0.74rem; color:var(--status-warning); margin-top:3px;">Em custódia local — aguardando baixa com motorista</div>`
-            }
-            ${t.Observacoes ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Ref: ${t.Observacoes}</div>` : ""}
+            <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+              <span class="status-pill ${t.Status_Devolucao === 'Devolvido' ? 'pill-positive' : 'pill-warning'}">${t.Status_Devolucao}</span>
+              ${t.Status_Devolucao !== "Devolvido"
+                ? `<button class="btn-ghost" onclick="abrirModalBaixa('${t.ID}')">Dar Baixa</button>`
+                : ""
+              }
+            </div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
-            <span class="status-pill ${t.Status_Devolucao === 'Devolvido' ? 'pill-positive' : 'pill-warning'}">${t.Status_Devolucao}</span>
-            ${t.Status_Devolucao !== "Devolvido"
-              ? `<button class="btn-ghost" onclick="abrirModalBaixa('${t.ID}')">Dar Baixa</button>`
-              : ""
-            }
-          </div>
-        </div>
-      `).join("") || `<div style="padding:18px 0; font-size:0.82rem; color:var(--text-secondary); text-align:center;">Nenhum pacote pendente ou registrado na custódia de devolução.</div>`;
+        `;
+      }).join("") || `<div style="padding:18px 0; font-size:0.82rem; color:var(--text-secondary); text-align:center;">Nenhum pacote encontrado neste filtro.</div>`;
 
       const pendentes = db.devolucoes.filter(t => t.Status_Devolucao !== "Devolvido");
       document.getElementById("resumoTbrHojeContainer").innerHTML = pendentes.length
-        ? pendentes.map(t => `
-            <div class="data-row">
-              <div>
-                <div style="font-family:var(--font-mono); font-weight:700; font-size:0.86rem;">${t.TBR}</div>
-                <div style="font-size:0.72rem; color:var(--text-secondary);">${t.Motivo} · Entrada ${formatarDataBR(t.Data_Recebimento)}</div>
+        ? pendentes.map(t => {
+            const avulso = isTbrAvulso(t);
+            return `
+              <div class="data-row">
+                <div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-family:var(--font-mono); font-weight:700; font-size:0.86rem;">${t.TBR}</span>
+                    ${avulso ? `<span class="status-pill pill-info" style="font-size:0.62rem;">Avulso</span>` : ""}
+                  </div>
+                  <div style="font-size:0.72rem; color:var(--text-secondary);">${t.Motivo} · Entrada ${formatarDataBR(t.Data_Recebimento)}</div>
+                </div>
+                <button class="btn-ghost" onclick="abrirModalBaixa('${t.ID}')">Baixar</button>
               </div>
-              <button class="btn-ghost" onclick="abrirModalBaixa('${t.ID}')">Baixar</button>
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div style="font-size:0.78rem; color:var(--text-secondary);">Zero pacotes pendentes de devolução no momento.</div>`;
     }
 
-    // =========================================================================
-    // CÁLCULO DE INDICAÇÕES NO TOTAL SEMANAL (PAGO OU COM NOTA NA SEMANA)
-    // =========================================================================
     function obterDataEfetivaParcelaIndicacao(ind, qualParcela) {
       if (qualParcela === 1) {
         const dtNota1 = normalizarDataISO(ind.Data_Nota_1);
@@ -1668,7 +1991,6 @@
       if (qualParcela === 1) {
         if (campo === "status") {
           ind.Parcela_1_Inicio = ind.Parcela_1_Inicio === "Pago" ? "Pendente" : "Pago";
-          // Se marcou como Pago e ainda não tinha data de nota informada, vincula à data ativa para já entrar na semana
           if (ind.Parcela_1_Inicio === "Pago" && !normalizarDataISO(ind.Data_Nota_1)) {
             ind.Data_Nota_1 = dataAtivaApp;
           }
@@ -1730,16 +2052,18 @@
       nota.Status = nota.Status === "Pago" ? "A Receber" : "Pago";
       salvarLocal();
       atualizarTelas();
-      await enviarESincronizar({ action: "atualizarStatusNota", idNota, novoStatus: nota.Status });
+      // Usa upsertNota para criar na planilha caso seja uma semana gerada automaticamente
+      await enviarESincronizar({ action: "upsertNota", item: nota });
     }
 
     function atualizarTelas() {
+      garantirTodasSemanasNasDeclaracoes();
       renderizarListaTBR();
+      atualizarCardSlaSemanal();
 
       const dataSel = normalizarDataISO(document.getElementById("inputDataDia").value) || obterDataLocalISO(0);
       const cicloAtual = calcularCicloSemanal(dataSel);
 
-      // Filtra entregas da semana comparando tanto Semana_Ciclo quanto o cálculo direto da data
       const entregasSemana = db.entregas.filter(d =>
         d.Semana_Ciclo === cicloAtual || calcularCicloSemanal(d.Data) === cicloAtual
       );
@@ -1749,7 +2073,6 @@
       const bonusSemana = entregasSemana.reduce((acc, d) => acc + (Number(d.Bonus_Ofertado) || 0), 0);
       const indicacoesSemana = calcularIndicacoesPorCiclo(cicloAtual);
 
-      // Valor Total da Semana = Entregas + Bônus da Semana + Bônus de Indicação da Semana
       const totalBrutoSemana = brutoEntregasSemana + bonusSemana + indicacoesSemana;
       document.getElementById("kpiSemanaBruto").textContent = formatBRL(totalBrutoSemana);
       document.getElementById("kpiSemanaPct").textContent =
@@ -1821,27 +2144,41 @@
         else indAReceber += 125;
       });
 
-      const somaNotasPagas = db.notas.filter(n => n.Status === "Pago").reduce((a, n) => a + Number(n.Valor_Bruto), 0);
-      const somaNotasAReceber = db.notas.filter(n => n.Status !== "Pago").reduce((a, n) => a + Number(n.Valor_Bruto), 0);
+      const somaNotasPagas = db.notas.filter(n => n.Status === "Pago").reduce((a, n) => a + Number(n.Valor_Bruto || 0), 0);
+      const somaNotasAReceber = db.notas.filter(n => n.Status !== "Pago").reduce((a, n) => a + Number(n.Valor_Bruto || 0), 0);
 
       document.getElementById("finTotalPago").textContent = formatBRL(somaNotasPagas + indPagas);
       document.getElementById("finTotalAReceber").textContent = formatBRL(somaNotasAReceber + somaRestanteBonus + indAReceber);
 
-      document.getElementById("listaNotasSemanais").innerHTML = db.notas.slice().reverse().map(n => `
-        <div class="data-row">
-          <div>
-            <div style="font-weight:600; font-size:0.86rem;">${n.Tipo} · ${n.Periodo_Servico}</div>
-            <div style="font-size:0.74rem; color:var(--text-secondary); margin-top:2px; font-variant-numeric:tabular-nums;">
-              Bruto: <b>${formatBRL(n.Valor_Bruto)}</b> · Líq: ${formatBRL(n.Valor_Liquido)}
-              ${n.Tipo === 'Entregas' ? ` · NF: ${n.Pacotes_Nota_Amazon} un` : ''}
+      // Ordena declarações sempre da semana/data mais recente para a mais antiga
+      const notasOrdenadas = db.notas.slice().sort((a, b) => {
+        const da = normalizarDataISO(a.Data_Emissao) || "0000-00-00";
+        const dbDate = normalizarDataISO(b.Data_Emissao) || "0000-00-00";
+        return dbDate.localeCompare(da);
+      });
+
+      const cicloHojeLabel = calcularCicloSemanal(obterDataLocalISO(0));
+      document.getElementById("listaNotasSemanais").innerHTML = notasOrdenadas.map(n => {
+        const ehCicloAtual = n.Tipo === "Entregas" && String(n.Periodo_Servico).trim() === cicloHojeLabel;
+        return `
+          <div class="data-row">
+            <div>
+              <div style="font-weight:600; font-size:0.86rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span>${n.Tipo} · ${n.Periodo_Servico}</span>
+                ${ehCicloAtual ? `<span class="status-pill pill-info" style="font-size:0.62rem;">Em andamento</span>` : ""}
+              </div>
+              <div style="font-size:0.74rem; color:var(--text-secondary); margin-top:2px; font-variant-numeric:tabular-nums;">
+                Bruto: <b>${formatBRL(n.Valor_Bruto)}</b> · Líq: ${formatBRL(n.Valor_Liquido)}
+                ${n.Tipo === 'Entregas' ? ` · NF: ${n.Pacotes_Nota_Amazon} un` : ''}
+              </div>
+              <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:2px;">ID: ${String(n.ID_Nota).slice(0, 16)}</div>
             </div>
-            <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:2px;">ID: ${String(n.ID_Nota).slice(0, 16)}</div>
+            <button class="status-pill ${n.Status === 'Pago' ? 'pill-positive' : 'pill-warning'}" style="border:none; cursor:pointer;" onclick="alternarStatusNota('${n.ID_Nota}')">
+              ${n.Status}
+            </button>
           </div>
-          <button class="status-pill ${n.Status === 'Pago' ? 'pill-positive' : 'pill-warning'}" style="border:none; cursor:pointer;" onclick="alternarStatusNota('${n.ID_Nota}')">
-            ${n.Status}
-          </button>
-        </div>
-      `).join("") || `<div style="font-size:0.8rem; color:var(--text-secondary);">Nenhuma nota registrada na planilha.</div>`;
+        `;
+      }).join("") || `<div style="font-size:0.8rem; color:var(--text-secondary);">Nenhuma nota registrada na planilha.</div>`;
 
       document.getElementById("listaIndicacoesContainer").innerHTML = db.indicacoes.map(ind => {
         const faltam = (ind.Parcela_1_Inicio === "Pago" ? 0 : 1) + (ind.Parcela_2_30Dias === "Pago" ? 0 : 1);
@@ -1896,7 +2233,9 @@
         `;
       }).join("") || `<div style="font-size:0.82rem; color:var(--text-secondary);">Nenhuma indicação cadastrada na planilha.</div>`;
 
-      document.getElementById("listaHistoricoDiario").innerHTML = db.entregas.slice().reverse().map(d => `
+      document.getElementById("listaHistoricoDiario").innerHTML = db.entregas.slice().sort((a, b) =>
+        normalizarDataISO(b.Data).localeCompare(normalizarDataISO(a.Data))
+      ).map(d => `
         <div class="data-row">
           <div>
             <div style="font-family:var(--font-mono); font-weight:600; font-size:0.84rem;">
@@ -1943,7 +2282,10 @@
             Data_Recebimento: normalizarDataISO(t.Data_Recebimento),
             Data_Devolucao: normalizarDataISO(t.Data_Devolucao)
           }));
-          db.notas = json.data.notas || [];
+          db.notas = (json.data.notas || []).map(n => ({
+            ...n,
+            Data_Emissao: normalizarDataISO(n.Data_Emissao)
+          }));
           db.indicacoes = (json.data.indicacoes || []).map(ind => ({
             ...ind,
             Data_Inicio: normalizarDataISO(ind.Data_Inicio),
@@ -1952,6 +2294,7 @@
             Data_Nota_2: normalizarDataISO(ind.Data_Nota_2)
           }));
 
+          garantirTodasSemanasNasDeclaracoes();
           salvarLocal();
           carregarDiaSelecionado();
           atualizarTelas();
@@ -1986,6 +2329,7 @@
       document.getElementById("inputScriptUrl").value = db.config.scriptUrl || DEFAULT_SCRIPT_URL;
 
       aplicarTemaDOM(db.config.themePref || "auto");
+      garantirTodasSemanasNasDeclaracoes();
       carregarDiaSelecionado();
       atualizarTelas();
       sincronizarPlanilha(true, true);
